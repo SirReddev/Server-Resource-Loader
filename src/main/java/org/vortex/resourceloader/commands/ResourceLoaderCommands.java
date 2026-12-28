@@ -3,10 +3,11 @@ package org.vortex.resourceloader.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -21,8 +22,19 @@ import org.vortex.resourceloader.validation.PackValidator;
 
 import java.io.File;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 public class ResourceLoaderCommands {
+
+    private static CompletableFuture<Suggestions> suggest(Iterable<String> candidates, SuggestionsBuilder builder) {
+        String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String candidate : candidates) {
+            if (candidate != null && candidate.toLowerCase(Locale.ROOT).startsWith(remaining)) {
+                builder.suggest(candidate);
+            }
+        }
+        return builder.buildFuture();
+    }
 
     private static final SuggestionProvider<CommandSourceStack> PACK_SUGGESTIONS = (ctx, builder) -> {
         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
@@ -34,7 +46,7 @@ public class ResourceLoaderCommands {
             if (mod.getConfig().githubPacks != null) {
                 packs.addAll(mod.getConfig().githubPacks.keySet());
             }
-            return SharedSuggestionProvider.suggest(packs, builder);
+            return suggest(packs, builder);
         }
         return builder.buildFuture();
     };
@@ -50,7 +62,7 @@ public class ResourceLoaderCommands {
                 packs.addAll(mod.getConfig().githubPacks.keySet());
             }
             packs.add("clear");
-            return SharedSuggestionProvider.suggest(packs, builder);
+            return suggest(packs, builder);
         }
         return builder.buildFuture();
     };
@@ -102,7 +114,7 @@ public class ResourceLoaderCommands {
     private static final SuggestionProvider<CommandSourceStack> DATAPACK_SUGGESTIONS = (ctx, builder) -> {
         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
         if (mod != null && mod.getConfig().datapacks != null && mod.getConfig().datapacks.githubDatapacks != null) {
-            return SharedSuggestionProvider.suggest(mod.getConfig().datapacks.githubDatapacks.keySet(), builder);
+            return suggest(mod.getConfig().datapacks.githubDatapacks.keySet(), builder);
         }
         return builder.buildFuture();
     };
