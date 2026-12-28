@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/MINECRAFT-26.4-1D82B6?style=for-the-badge&labelColor=333333" alt="Minecraft 26.4" />
+  <img src="https://img.shields.io/badge/MINECRAFT-26.4.1-1D82B6?style=for-the-badge&labelColor=333333" alt="Minecraft 26.4.1" />
   <img src="https://img.shields.io/badge/WEBSITE-REDDEV.DEV-2E8B57?style=for-the-badge&labelColor=333333" alt="Website reddev.dev" />
   <img src="https://img.shields.io/badge/LOADER-FABRIC-DDA0DD?style=for-the-badge&labelColor=333333" alt="Fabric Loader" />
   <img src="https://img.shields.io/badge/LICENSE-ALL_RIGHTS_RESERVED-E65100?style=for-the-badge&labelColor=333333" alt="License All Rights Reserved" />
@@ -26,7 +26,7 @@
 
 ## <img src="assets/icons/datapacks_folder.svg" width="24" height="24" valign="middle" /> Installation
 
-1. Download `resourceloader-0.8.4+26.4.jar` or compile it with `.\gradlew.bat build`.
+1. Download `resourceloader-0.8.4+26.4.1.jar` or compile it with `.\gradlew.bat build`.
 2. Place the `.jar` file into your server's `mods/` directory.
 3. Start your server once to generate the default configuration files.
 4. Customize `config/resourceloader/config.json` to suit your server's needs.
