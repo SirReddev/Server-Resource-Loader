@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.server.permissions.Permissions;
 import org.vortex.resourceloader.ResourceLoaderMod;
 import org.vortex.resourceloader.config.ModConfig;
@@ -67,6 +69,9 @@ public class ResourceLoaderCommands {
         }
         return builder.buildFuture();
     });
+
+    private static final PermissionProviderCheck<CommandSourceStack> ADMIN_PERMISSION =
+            Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
 
     private static boolean hasAdminPermission(CommandSourceStack source) {
         return source.permissions() != null && source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
@@ -122,7 +127,7 @@ public class ResourceLoaderCommands {
 
     private static void registerDatapackSyncCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                     if (mod.getConfig().datapacks == null || mod.getConfig().datapacks.githubDatapacks == null || mod.getConfig().datapacks.githubDatapacks.isEmpty()) {
@@ -159,7 +164,7 @@ public class ResourceLoaderCommands {
 
     private static void registerGitHubSyncCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                     if (mod.getConfig().githubPacks == null || mod.getConfig().githubPacks.isEmpty()) {
@@ -223,7 +228,7 @@ public class ResourceLoaderCommands {
                             return 1;
                         })
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .requires(ResourceLoaderCommands::hasAdminPermission)
+                                .requires(ADMIN_PERMISSION)
                                 .executes(ctx -> {
                                     String packName = StringArgument.getString(ctx, "pack");
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -373,7 +378,7 @@ public class ResourceLoaderCommands {
 
     private static void registerMergeCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .then(Commands.argument("output", StringArgument.string())
                         .then(Commands.argument("packs", StringArgument.greedyString())
                                 .executes(ctx -> {
@@ -417,7 +422,7 @@ public class ResourceLoaderCommands {
 
     private static void registerCheckPackCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .then(Commands.argument("pack", StringArgument.string())
                         .suggests(PACK_SUGGESTIONS)
                         .executes(ctx -> {
@@ -446,7 +451,7 @@ public class ResourceLoaderCommands {
 
     private static void registerReloadCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     try {
                         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
@@ -463,7 +468,7 @@ public class ResourceLoaderCommands {
 
     private static void registerClearCacheCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                     mod.getPackManager().getPackCache().clearCache();
@@ -476,7 +481,7 @@ public class ResourceLoaderCommands {
 
     private static void registerVersionCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
-                .requires(ResourceLoaderCommands::hasAdminPermission)
+                .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     ctx.getSource().sendSuccess(() -> Component.literal("§7[§eResourceLoader§7] §aVersion: §f0.7 (Beta) §7(Fabric 26.3 Server Mod)"), false);
                     return 1;
