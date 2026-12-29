@@ -9,6 +9,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -36,7 +37,7 @@ public class ResourceLoaderCommands {
         return builder.buildFuture();
     }
 
-    private static final SuggestionProvider<CommandSourceStack> PACK_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PACK_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
         if (mod != null) {
             Set<String> packs = new HashSet<>(mod.getPackManager().getResourcePacks().keySet());
@@ -49,9 +50,9 @@ public class ResourceLoaderCommands {
             return suggest(packs, builder);
         }
         return builder.buildFuture();
-    };
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> AUTOLOAD_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> AUTOLOAD_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
         if (mod != null) {
             Set<String> packs = new HashSet<>(mod.getPackManager().getResourcePacks().keySet());
@@ -65,7 +66,7 @@ public class ResourceLoaderCommands {
             return suggest(packs, builder);
         }
         return builder.buildFuture();
-    };
+    });
 
     private static boolean hasAdminPermission(CommandSourceStack source) {
         return source.permissions() != null && source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
@@ -111,13 +112,13 @@ public class ResourceLoaderCommands {
         registerHelpCommand(dispatcher, "rhelp");
     }
 
-    private static final SuggestionProvider<CommandSourceStack> DATAPACK_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> DATAPACK_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
         if (mod != null && mod.getConfig().datapacks != null && mod.getConfig().datapacks.githubDatapacks != null) {
             return suggest(mod.getConfig().datapacks.githubDatapacks.keySet(), builder);
         }
         return builder.buildFuture();
-    };
+    });
 
     private static void registerDatapackSyncCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
