@@ -1,7 +1,6 @@
 package org.vortex.resourceloader.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -9,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -133,10 +133,10 @@ public class ResourceLoaderCommands {
                     ctx.getSource().sendSuccess(() -> Component.literal("§aGitHub datapack sync triggered in background."), false);
                     return 1;
                 })
-                .then(Commands.argument("datapack", StringArgumentType.string())
+                .then(Commands.argument("datapack", StringArgument.string())
                         .suggests(DATAPACK_SUGGESTIONS)
                         .executes(ctx -> {
-                            String dpName = StringArgumentType.getString(ctx, "datapack").toLowerCase();
+                            String dpName = StringArgument.getString(ctx, "datapack").toLowerCase();
                             ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                             if (mod.getConfig().datapacks == null || mod.getConfig().datapacks.githubDatapacks == null || !mod.getConfig().datapacks.githubDatapacks.containsKey(dpName)) {
                                 ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository source found for datapack: " + dpName));
@@ -170,10 +170,10 @@ public class ResourceLoaderCommands {
                     ctx.getSource().sendSuccess(() -> Component.literal("§aGitHub pack sync triggered in background."), false);
                     return 1;
                 })
-                .then(Commands.argument("pack", StringArgumentType.string())
+                .then(Commands.argument("pack", StringArgument.string())
                         .suggests(PACK_SUGGESTIONS)
                         .executes(ctx -> {
-                            String packName = StringArgumentType.getString(ctx, "pack").toLowerCase();
+                            String packName = StringArgument.getString(ctx, "pack").toLowerCase();
                             ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                             if (mod.getConfig().githubPacks == null || !mod.getConfig().githubPacks.containsKey(packName)) {
                                 ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository source found for pack: " + packName));
@@ -209,7 +209,7 @@ public class ResourceLoaderCommands {
                     ResourceLoaderMod.getInstance().getPackManager().sendResourcePack(player, "server");
                     return 1;
                 })
-                .then(Commands.argument("pack", StringArgumentType.string())
+                .then(Commands.argument("pack", StringArgument.string())
                         .suggests(PACK_SUGGESTIONS)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayer();
@@ -217,14 +217,14 @@ public class ResourceLoaderCommands {
                                 ctx.getSource().sendFailure(ResourceLoaderMod.getInstance().getMessageManager().getMessage("general.players-only"));
                                 return 0;
                             }
-                            String packName = StringArgumentType.getString(ctx, "pack");
+                            String packName = StringArgument.getString(ctx, "pack");
                             ResourceLoaderMod.getInstance().getPackManager().sendResourcePack(player, packName);
                             return 1;
                         })
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .requires(ResourceLoaderCommands::hasAdminPermission)
                                 .executes(ctx -> {
-                                    String packName = StringArgumentType.getString(ctx, "pack");
+                                    String packName = StringArgument.getString(ctx, "pack");
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
                                     for (ServerPlayer target : targets) {
                                         ResourceLoaderMod.getInstance().getPackManager().sendResourcePack(target, packName);
@@ -248,7 +248,7 @@ public class ResourceLoaderCommands {
                     ResourceLoaderMod.getInstance().getPackManager().unloadResourcePack(player, null);
                     return 1;
                 })
-                .then(Commands.argument("pack", StringArgumentType.string())
+                .then(Commands.argument("pack", StringArgument.string())
                         .suggests(PACK_SUGGESTIONS)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayer();
@@ -256,7 +256,7 @@ public class ResourceLoaderCommands {
                                 ctx.getSource().sendFailure(ResourceLoaderMod.getInstance().getMessageManager().getMessage("general.players-only"));
                                 return 0;
                             }
-                            String packName = StringArgumentType.getString(ctx, "pack");
+                            String packName = StringArgument.getString(ctx, "pack");
                             ResourceLoaderMod.getInstance().getPackManager().unloadResourcePack(player, packName);
                             return 1;
                         })
@@ -338,7 +338,7 @@ public class ResourceLoaderCommands {
                     }
                     return 1;
                 })
-                .then(Commands.argument("pack", StringArgumentType.string())
+                .then(Commands.argument("pack", StringArgument.string())
                         .suggests(AUTOLOAD_SUGGESTIONS)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayer();
@@ -346,7 +346,7 @@ public class ResourceLoaderCommands {
                                 ctx.getSource().sendFailure(ResourceLoaderMod.getInstance().getMessageManager().getMessage("general.players-only"));
                                 return 0;
                             }
-                            String packName = StringArgumentType.getString(ctx, "pack").toLowerCase();
+                            String packName = StringArgument.getString(ctx, "pack").toLowerCase();
                             ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
 
                             if (packName.equalsIgnoreCase("clear")) {
@@ -373,11 +373,11 @@ public class ResourceLoaderCommands {
     private static void registerMergeCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
                 .requires(ResourceLoaderCommands::hasAdminPermission)
-                .then(Commands.argument("output", StringArgumentType.string())
-                        .then(Commands.argument("packs", StringArgumentType.greedyString())
+                .then(Commands.argument("output", StringArgument.string())
+                        .then(Commands.argument("packs", StringArgument.greedyString())
                                 .executes(ctx -> {
-                                    String output = StringArgumentType.getString(ctx, "output");
-                                    String rawPacks = StringArgumentType.getString(ctx, "packs");
+                                    String output = StringArgument.getString(ctx, "output");
+                                    String rawPacks = StringArgument.getString(ctx, "packs");
                                     String[] splitPacks = rawPacks.split("\\s+");
 
                                     if (splitPacks.length < 2) {
@@ -417,10 +417,10 @@ public class ResourceLoaderCommands {
     private static void registerCheckPackCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
                 .requires(ResourceLoaderCommands::hasAdminPermission)
-                .then(Commands.argument("pack", StringArgumentType.string())
+                .then(Commands.argument("pack", StringArgument.string())
                         .suggests(PACK_SUGGESTIONS)
                         .executes(ctx -> {
-                            String packName = StringArgumentType.getString(ctx, "pack").toLowerCase();
+                            String packName = StringArgument.getString(ctx, "pack").toLowerCase();
                             ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                             File packFile = mod.getPackManager().getResourcePacks().get(packName);
 
