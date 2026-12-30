@@ -26,7 +26,7 @@
 
 ## <img src="assets/icons/datapacks_folder.svg" width="24" height="24" valign="middle" /> Installation
 
-1. Download `resourceloader-0.8.7+26.4.1.jar` or compile it with `.\gradlew.bat build`.
+1. Download `resourceloader-0.8.8+26.4.1.jar` or compile it with `.\gradlew.bat build`.
 2. Place the `.jar` file into your server's `mods/` directory.
 3. Start your server once to generate the default configuration files.
 4. Customize `config/resourceloader/config.json` to suit your server's needs.
@@ -66,7 +66,8 @@ ResourceLoader hosts your resource packs so players can download them directly f
 | `/unload [pack]` | `/resourceunload` | Unload active server resource packs from your client. |
 | `/packlist` | `/listpacks`, `/resourcepacks` | List available packs with clickable load buttons. |
 | `/autoload <pack\|clear>` | - | Set or clear your preferred pack to load automatically on join. |
-| `/syncgithub [pack]` | `/githubsync`, `/rsync` | Check & download updates from configured GitHub repos (Admin). |
+| `/syncgithub [name]` | `/githubsync` | Check & download updates for both GitHub resource packs and datapacks (Admin). |
+| `/syncresourcepack [pack]` | `/resourcepacksync`, `/rsync` | Check & download updates from configured GitHub resource pack repos (Admin). |
 | `/syncdatapack [name]` | `/datapacksync`, `/dsync` | Pull and update datapacks from GitHub repositories into your world (Admin). |
 | `/mergepack <output> <p1> <p2>...` | `/merge` | Merge two or more packs into a new pack (Admin). |
 | `/checkpack <pack>` | `/validatepack` | Validate a resource pack structure (Admin). |
@@ -84,6 +85,7 @@ File location: `config/resourceloader/config.json`
 ```json
 {
   "serverPack": "main_pack.zip",
+  "autoLoadOnJoin": true,
   "resourcePacks": {
     "pvp": "pvp.zip",
     "remote": "https://example.com/pack.zip"
@@ -150,6 +152,7 @@ File location: `config/resourceloader/config.json`
 | Setting | Type | Description |
 | :--- | :--- | :--- |
 | `serverPack` | String | Default pack file or URL sent to joining players. |
+| `autoLoadOnJoin` | Boolean | Automatically send the default `serverPack` to players when they join (Default: `true`). |
 | `resourcePacks` | Map | Named aliases mapped to local `.zip` files or download URLs. |
 | `githubPacks` | Map | Direct GitHub repository sources for live resource pack development. |
 | `datapacks.enabled` | Boolean | Master toggle for GitHub datapack sync features. |

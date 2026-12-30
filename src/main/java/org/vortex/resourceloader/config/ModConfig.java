@@ -19,6 +19,7 @@ public class ModConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public String serverPack = "";
+    public boolean autoLoadOnJoin = true;
     public Map<String, String> resourcePacks = new LinkedHashMap<>();
     public Map<String, GitHubRepoSource> githubPacks = new LinkedHashMap<>();
     public DatapackConfig datapacks = new DatapackConfig();

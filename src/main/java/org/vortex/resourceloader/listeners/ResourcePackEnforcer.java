@@ -23,10 +23,6 @@ public class ResourcePackEnforcer {
 
     public void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
-        if (hasBypass(player)) {
-            LOGGER.info("Player {} has bypass permission, skipping automatic pack loading", player.getScoreboardName());
-            return;
-        }
 
         List<String> preferences = mod.getPackManager().getPlayerPreferences(player.getUUID());
         if (!preferences.isEmpty()) {
@@ -36,12 +32,19 @@ public class ResourcePackEnforcer {
             return;
         }
 
-        if (mod.getConfig().enforcement.enabled) {
+        boolean enforce = mod.getConfig().enforcement.enabled;
+        boolean autoLoad = mod.getConfig().autoLoadOnJoin;
+
+        if (autoLoad || enforce) {
             String serverPack = mod.getConfig().serverPack;
             if (serverPack != null && !serverPack.isBlank()) {
-                LOGGER.info("Enforcing default server pack for player {}", player.getScoreboardName());
-                if (mod.getConfig().enforcement.preventInteraction) {
-                    this.restrictedPlayers.add(player.getUUID());
+                if (enforce && !hasBypass(player)) {
+                    LOGGER.info("Enforcing default server pack for player {}", player.getScoreboardName());
+                    if (mod.getConfig().enforcement.preventInteraction) {
+                        this.restrictedPlayers.add(player.getUUID());
+                    }
+                } else {
+                    LOGGER.info("Auto-loading default server pack for player {}", player.getScoreboardName());
                 }
                 mod.getPackManager().sendResourcePack(player, "server");
             }
