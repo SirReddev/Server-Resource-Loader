@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -107,7 +108,10 @@ public class ResourceLoaderCommands {
 
         registerGitHubSyncCommand(dispatcher, "syncgithub");
         registerGitHubSyncCommand(dispatcher, "githubsync");
-        registerGitHubSyncCommand(dispatcher, "rsync");
+
+        registerResourcePackSyncCommand(dispatcher, "syncresourcepack");
+        registerResourcePackSyncCommand(dispatcher, "resourcepacksync");
+        registerResourcePackSyncCommand(dispatcher, "rsync");
 
         registerDatapackSyncCommand(dispatcher, "syncdatapack");
         registerDatapackSyncCommand(dispatcher, "datapacksync");
@@ -162,18 +166,103 @@ public class ResourceLoaderCommands {
         );
     }
 
+    private static final SuggestionProvider<CommandSourceStack> GITHUB_ALL_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
+        ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
+        if (mod != null) {
+            Set<String> names = new HashSet<>();
+            if (mod.getConfig().githubPacks != null) {
+                names.addAll(mod.getConfig().githubPacks.keySet());
+            }
+            if (mod.getConfig().datapacks != null && mod.getConfig().datapacks.githubDatapacks != null) {
+                names.addAll(mod.getConfig().datapacks.githubDatapacks.keySet());
+            }
+            return suggest(names, builder);
+        }
+        return builder.buildFuture();
+    });
+
     private static void registerGitHubSyncCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(Commands.literal(name)
                 .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
                     ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
-                    if (mod.getConfig().githubPacks == null || mod.getConfig().githubPacks.isEmpty()) {
-                        ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository packs configured in config.json."));
+                    boolean hasResourcePacks = mod.getConfig().githubPacks != null && !mod.getConfig().githubPacks.isEmpty();
+                    boolean hasDatapacks = mod.getConfig().datapacks != null
+                            && mod.getConfig().datapacks.enabled
+                            && mod.getConfig().datapacks.githubDatapacks != null
+                            && !mod.getConfig().datapacks.githubDatapacks.isEmpty();
+
+                    if (!hasResourcePacks && !hasDatapacks) {
+                        ctx.getSource().sendFailure(Component.literal("§cNo GitHub resource packs or datapacks configured in config.json."));
                         return 0;
                     }
-                    ctx.getSource().sendSuccess(() -> Component.literal("§7Checking all configured GitHub repository packs for updates..."), false);
+
+                    ctx.getSource().sendSuccess(() -> Component.literal("§7Checking configured GitHub resource packs and datapacks for updates..."), false);
+                    if (hasResourcePacks) {
+                        mod.getGitHubSync().syncAllAutoUpdatePacks();
+                    }
+                    if (hasDatapacks) {
+                        mod.getDatapackSync().syncAllAutoUpdateDatapacks();
+                    }
+                    ctx.getSource().sendSuccess(() -> Component.literal("§aGitHub sync triggered in background (resource packs & datapacks)."), false);
+                    return 1;
+                })
+                .then(Commands.argument("name", StringArgument.string())
+                        .suggests(GITHUB_ALL_SUGGESTIONS)
+                        .executes(ctx -> {
+                            String targetName = StringArgument.getString(ctx, "name").toLowerCase();
+                            ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
+                            boolean matchedPack = mod.getConfig().githubPacks != null && mod.getConfig().githubPacks.containsKey(targetName);
+                            boolean matchedDatapack = mod.getConfig().datapacks != null
+                                    && mod.getConfig().datapacks.enabled
+                                    && mod.getConfig().datapacks.githubDatapacks != null
+                                    && mod.getConfig().datapacks.githubDatapacks.containsKey(targetName);
+
+                            if (!matchedPack && !matchedDatapack) {
+                                ctx.getSource().sendFailure(Component.literal("§cNo GitHub resource pack or datapack source found for: " + targetName));
+                                return 0;
+                            }
+
+                            if (matchedPack) {
+                                ModConfig.GitHubRepoSource source = mod.getConfig().githubPacks.get(targetName);
+                                ctx.getSource().sendSuccess(() -> Component.literal("§7Syncing GitHub resource pack '§e" + targetName + "§7' from repo §b" + source.repo + "§7..."), false);
+                                mod.getGitHubSync().syncPack(targetName, source, true).thenAcceptAsync(file -> {
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§aSuccessfully updated GitHub resource pack '§e" + targetName + "§a' (commit: §b" + source.lastCommitSha.substring(0, Math.min(7, source.lastCommitSha.length())) + "§a)!"), false);
+                                }).exceptionally(ex -> {
+                                    ctx.getSource().sendFailure(Component.literal("§cFailed to sync GitHub resource pack: " + ex.getMessage()));
+                                    return null;
+                                });
+                            }
+
+                            if (matchedDatapack) {
+                                ModConfig.GitHubRepoSource source = mod.getConfig().datapacks.githubDatapacks.get(targetName);
+                                ctx.getSource().sendSuccess(() -> Component.literal("§7Syncing GitHub datapack '§e" + targetName + "§7' from repo §b" + source.repo + "§7..."), false);
+                                mod.getDatapackSync().syncDatapack(targetName, source, true).thenAcceptAsync(file -> {
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§aSuccessfully updated GitHub datapack '§e" + targetName + "§a' (commit: §b" + source.lastCommitSha.substring(0, Math.min(7, source.lastCommitSha.length())) + "§a)!"), false);
+                                }).exceptionally(ex -> {
+                                    ctx.getSource().sendFailure(Component.literal("§cFailed to sync GitHub datapack: " + ex.getMessage()));
+                                    return null;
+                                });
+                            }
+
+                            return 1;
+                        })
+                )
+        );
+    }
+
+    private static void registerResourcePackSyncCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
+        dispatcher.register(Commands.literal(name)
+                .requires(ADMIN_PERMISSION)
+                .executes(ctx -> {
+                    ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
+                    if (mod.getConfig().githubPacks == null || mod.getConfig().githubPacks.isEmpty()) {
+                        ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository resource packs configured in config.json."));
+                        return 0;
+                    }
+                    ctx.getSource().sendSuccess(() -> Component.literal("§7Checking all configured GitHub repository resource packs for updates..."), false);
                     mod.getGitHubSync().syncAllAutoUpdatePacks();
-                    ctx.getSource().sendSuccess(() -> Component.literal("§aGitHub pack sync triggered in background."), false);
+                    ctx.getSource().sendSuccess(() -> Component.literal("§aGitHub resource pack sync triggered in background."), false);
                     return 1;
                 })
                 .then(Commands.argument("pack", StringArgument.string())
@@ -182,15 +271,15 @@ public class ResourceLoaderCommands {
                             String packName = StringArgument.getString(ctx, "pack").toLowerCase();
                             ResourceLoaderMod mod = ResourceLoaderMod.getInstance();
                             if (mod.getConfig().githubPacks == null || !mod.getConfig().githubPacks.containsKey(packName)) {
-                                ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository source found for pack: " + packName));
+                                ctx.getSource().sendFailure(Component.literal("§cNo GitHub repository source found for resource pack: " + packName));
                                 return 0;
                             }
                             ModConfig.GitHubRepoSource source = mod.getConfig().githubPacks.get(packName);
-                            ctx.getSource().sendSuccess(() -> Component.literal("§7Syncing GitHub pack '§e" + packName + "§7' from repo §b" + source.repo + "§7..."), false);
+                            ctx.getSource().sendSuccess(() -> Component.literal("§7Syncing GitHub resource pack '§e" + packName + "§7' from repo §b" + source.repo + "§7..."), false);
                             mod.getGitHubSync().syncPack(packName, source, true).thenAcceptAsync(file -> {
-                                ctx.getSource().sendSuccess(() -> Component.literal("§aSuccessfully updated GitHub pack '§e" + packName + "§a' (commit: §b" + source.lastCommitSha.substring(0, Math.min(7, source.lastCommitSha.length())) + "§a)!"), false);
+                                ctx.getSource().sendSuccess(() -> Component.literal("§aSuccessfully updated GitHub resource pack '§e" + packName + "§a' (commit: §b" + source.lastCommitSha.substring(0, Math.min(7, source.lastCommitSha.length())) + "§a)!"), false);
                             }).exceptionally(ex -> {
-                                ctx.getSource().sendFailure(Component.literal("§cFailed to sync GitHub pack: " + ex.getMessage()));
+                                ctx.getSource().sendFailure(Component.literal("§cFailed to sync GitHub resource pack: " + ex.getMessage()));
                                 return null;
                             });
                             return 1;
@@ -483,7 +572,11 @@ public class ResourceLoaderCommands {
         dispatcher.register(Commands.literal(name)
                 .requires(ADMIN_PERMISSION)
                 .executes(ctx -> {
-                    ctx.getSource().sendSuccess(() -> Component.literal("§7[§eResourceLoader§7] §aVersion: §f0.7 (Beta) §7(Fabric 26.3 Server Mod)"), false);
+                    String version = FabricLoader.getInstance()
+                            .getModContainer(ResourceLoaderMod.MOD_ID)
+                            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                            .orElse("unknown");
+                    ctx.getSource().sendSuccess(() -> Component.literal("§7[§eResourceLoader§7] §aVersion: §f" + version + " §7(Fabric Server Mod)"), false);
                     return 1;
                 })
         );
@@ -503,7 +596,9 @@ public class ResourceLoaderCommands {
                         ctx.getSource().sendSuccess(() -> Component.literal("§e/mergepack <output> <p1> <p2>... §7- Merge resource packs"), false);
                         ctx.getSource().sendSuccess(() -> Component.literal("§e/checkpack <pack> §7- Validate pack structure & textures"), false);
                         ctx.getSource().sendSuccess(() -> Component.literal("§e/resourcereload §7- Reload configuration & packs"), false);
-                        ctx.getSource().sendSuccess(() -> Component.literal("§e/syncgithub [pack] §7- Sync & update packs from GitHub repos"), false);
+                        ctx.getSource().sendSuccess(() -> Component.literal("§e/syncgithub [name] §7- Sync resource packs & datapacks from GitHub"), false);
+                        ctx.getSource().sendSuccess(() -> Component.literal("§e/syncresourcepack [pack] §7- Sync resource packs from GitHub"), false);
+                        ctx.getSource().sendSuccess(() -> Component.literal("§e/syncdatapack [name] §7- Sync datapacks from GitHub"), false);
                         ctx.getSource().sendSuccess(() -> Component.literal("§e/clearcache §7- Clear downloaded packs cache"), false);
                         ctx.getSource().sendSuccess(() -> Component.literal("§e/resourceversion §7- Show mod version"), false);
                     }
